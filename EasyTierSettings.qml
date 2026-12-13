@@ -51,6 +51,13 @@ PluginSettings {
         ]
     }
 
+    ToggleSetting {
+        settingKey: "showPillText"
+        label: root.t("settingShowPillText")
+        description: root.t("settingShowPillTextDesc")
+        defaultValue: false
+    }
+
     SelectionSetting {
         settingKey: "pillMode"
         label: root.t("settingPillMode")

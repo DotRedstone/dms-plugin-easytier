@@ -26,6 +26,7 @@ PluginComponent {
         Qt.locale().name
     )
     readonly property string backendMode: pluginData.backendMode === "systemd" ? "systemd" : "managed"
+    readonly property bool showPillText: pluginData.showPillText === true
     readonly property string pillMode: pluginData.pillMode || "peers"
     readonly property string copyField: pluginData.copyField || "ip"
     readonly property bool rightClickToggle: pluginData.rightClickToggle !== false && pluginData.rightClickToggle !== "false"
@@ -77,18 +78,31 @@ PluginComponent {
     readonly property var selfNode: snap && snap.self ? snap.self : null
     readonly property var peers: snap && Array.isArray(snap.peers) ? snap.peers : []
     readonly property var routes: snap && Array.isArray(snap.routes) ? snap.routes : []
-    readonly property var connectors: snap && Array.isArray(snap.connectors) ? snap.connectors : []
+    readonly property var connectors: {
+        const live = snap && Array.isArray(snap.connectors) ? snap.connectors : [];
+        if (backendMode !== "managed")
+            return live;
+        const profile = profiles.find(item => item.id === activeProfileId);
+        if (!profile)
+            return live;
+        const merged = live.slice();
+        for (const url of AssistantConfig.listItems(profile.peers)) {
+            if (!merged.some(item => item.url === url))
+                merged.push({ url: url, proto: String(url).split("://")[0], state: "disconnected" });
+        }
+        return merged;
+    }
     readonly property var traffic: snap && snap.traffic ? snap.traffic : ({ rxBytes: 0, txBytes: 0, forwardedBytes: 0 })
     readonly property var counts: snap && snap.counts ? snap.counts : ({ total: 0, p2p: 0, relay: 0 })
     readonly property bool hasError: !cliAvailable || lastError.length > 0
 
     readonly property string pillText: {
+        if (!showPillText || pillMode === "icon")
+            return "";
         if (!cliAvailable)
             return "ERR";
         if (!connected)
             return backendActive ? "…" : UiText.tr(lang, "off");
-        if (pillMode === "icon")
-            return "";
         if (pillMode === "ip")
             return (selfNode && selfNode.ipv4) ? selfNode.ipv4 : UiText.tr(lang, "on");
         if (pillMode === "network")
@@ -589,7 +603,7 @@ PluginComponent {
             }
 
             StyledText {
-                visible: root.pillMode !== "icon"
+                visible: root.showPillText && root.pillMode !== "icon"
                 text: root.connected ? String(root.counts.total || 0) : root.t("off")
                 color: root.connected ? Theme.surfaceText : Theme.surfaceVariantText
                 font.pixelSize: Theme.fontSizeSmall
