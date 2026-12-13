@@ -98,7 +98,7 @@ Column {
 
     // [Connectors List]
     Column {
-        visible: root.connected && root.connectors.length > 0
+        visible: root.connectors.length > 0
         width: parent.width
         spacing: Theme.spacingXS
 
@@ -188,7 +188,7 @@ Column {
                         iconName: "delete_outline"
                         iconColor: Theme.error
                         backgroundColor: "transparent"
-                        enabled: !root.busy
+                        enabled: root.connected && !root.busy
                         tooltipText: root.t("connectorRemoveBtn")
                         onClicked: root.removeConnectorRequested(connRow.modelData.url || "")
                     }

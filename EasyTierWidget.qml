@@ -7,6 +7,7 @@ import qs.DCommon.Widgets
 import qs.Modules.Plugins
 import "components"
 import "UiText.js" as UiText
+import "AssistantConfig.js" as AssistantConfig
 
 // [Main Plugin Widget]
 PluginComponent {
@@ -392,15 +393,21 @@ PluginComponent {
 
     function addConnector(url) {
         runControlCommand(
-            [helper, "connector-add", url, effectiveRpcPortal, serviceUnit, serviceScope],
-            () => showToast(root.t("title"), root.t("connectorAdded") + ": " + url, false)
+            [helper, "connector-add", url, effectiveRpcPortal, serviceUnit, serviceScope, backendMode],
+            () => {
+                loadProfiles();
+                showToast(root.t("title"), root.t("connectorAdded") + ": " + url, false);
+            }
         );
     }
 
     function removeConnector(url) {
         runControlCommand(
-            [helper, "connector-remove", url, effectiveRpcPortal, serviceUnit, serviceScope],
-            () => showToast(root.t("title"), root.t("connectorRemoved") + ": " + url, false)
+            [helper, "connector-remove", url, effectiveRpcPortal, serviceUnit, serviceScope, backendMode],
+            () => {
+                loadProfiles();
+                showToast(root.t("title"), root.t("connectorRemoved") + ": " + url, false);
+            }
         );
     }
 

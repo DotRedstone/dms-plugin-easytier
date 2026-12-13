@@ -22,7 +22,8 @@ Mesh VPN status monitor, official-style visual configuration assistant, dynamic 
   - **Managed Profile (`dms-easytier-managed.service`)**: Launches and manages an isolated `easytier-core` instance directly from saved profiles (`127.0.0.1:15889` RPC by default).
   - **Systemd Service (`easytier.service`)**: Controls an existing system or user systemd unit (`127.0.0.1:15888` RPC by default).
 - **Dynamic Bootstrap Connectors (`Connectors`)**:
-  - Inspects active outbound connectors and hot-adds or removes `tcp://`, `udp://`, `ws://`, `wss://`, `wg://`, and `quic://` peer URLs at runtime via `easytier-cli connector`.
+  - Shows live outbound connectors and saved peers from the active managed profile, including while EasyTier is stopped.
+  - In manual or standalone managed profiles, adding a connector updates both the running instance and the saved profile. Removing one reloads the managed instance so a configured peer cannot reconnect from the old config. Systemd-service mode changes only the running instance; Web Config Server profiles must be edited at their source.
 
 ## Dependencies
 
@@ -42,6 +43,7 @@ Mesh VPN status monitor, official-style visual configuration assistant, dynamic 
 - **Network Activity**:
   - The plugin helper queries the local `easytier-core` RPC portal (`127.0.0.1:15888` or `127.0.0.1:15889`) over loopback.
   - When an EasyTier daemon or managed profile is started by the user, `easytier-core` connects to the peer/bootstrap URLs configured in the active profile (for example, the optional public shared node `tcp://public.easytier.cn:11010` if selected by the user).
+- **Startup Persistence**: Saved profiles and their peers survive reboot. The managed `systemd-run` unit is transient and does not start after reboot; configure a persistent systemd unit separately if automatic startup is required.
 
 ## Installation
 
@@ -87,11 +89,14 @@ dms ipc call easytier refresh
 - **双运行模式无缝切换**：
   - **托管方案 (`Managed Profile`)**：由插件管理 `dms-easytier-managed.service`（默认隔离在 `127.0.0.1:15889` RPC，开启 TUN 时通过 `pkexec` 最小权限授予 `CAP_NET_ADMIN` / `CAP_NET_RAW` / `CAP_NET_BIND_SERVICE`；勾选免 TUN 时纯用户态无感运行）。
   - **系统服务 (`Systemd Service`)**：直接启停现有的系统级或用户级 `easytier.service`（默认 `127.0.0.1:15888` RPC）。
-- **动态连接器热管理 (`Connectors`)**：运行期间无需中断现有组网，直接在弹窗内查看出站连接器状态并动态添加/移除 `tcp://`、`udp://`、`ws://`、`wss://`、`wg://`、`quic://` 远端节点。
+- **连接器管理 (`Connectors`)**：显示运行中的出站连接器及当前托管方案已保存的节点，服务停止时仍可查看后者。手动及独立服务端托管方案中的新增节点同时写入运行实例和方案；删除已保存节点会重启托管实例，防止旧配置自动重连。系统服务模式中的增删仅影响当前进程；Web 配置中心方案须在配置源修改。
+- **启动持久化边界**：`profiles.json` 中的方案与节点会保留，但插件通过 `systemd-run` 创建的托管单元是临时单元，重启系统后不会自动启动。需要开机自启时应另行配置持久 systemd 单元。
 - **拓扑详情与检索 (`Topology`)**：
   - 本机节点卡片：主机名、虚拟 IPv4（一键复制）、组网名称、当前运行模式徽标、NAT 类型与累计收发流量。
   - 远端节点列表：自动过滤 `Local` 回环项，展示 **P2P 直连** / **Relay 中转**徽标、协议、延迟着色、收发字节统计，支持关键字搜索与直连/中转过滤。
   - 子网代理路由：自动展示网格内广播的 `Proxy CIDRs` 与下一跳信息。
+
+更新插件子组件后，如果弹窗仍显示旧界面，请先保存草稿，再运行 `dms restart` 重新加载桌面外壳。单独重载插件可能继续使用进程内缓存的 QML 子组件。
 
 ### 验证与测试
 

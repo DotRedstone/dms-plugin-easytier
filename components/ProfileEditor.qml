@@ -778,7 +778,7 @@ Rectangle {
             }
 
             Repeater {
-                model: Array.isArray(root.draft.portForwards) ? root.draft.portForwards : []
+                model: AssistantConfig.listItems(root.draft.portForwards)
 
                 delegate: Rectangle {
                     required property var modelData

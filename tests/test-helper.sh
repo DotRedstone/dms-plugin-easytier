@@ -248,11 +248,16 @@ if command -v easytier-core >/dev/null 2>&1 && command -v easytier-cli >/dev/nul
     [[ "$(jq -r '.managedActive' <<<"$OUT_MGD_START")" == "true" ]] || fail "managedActive should be true"
     [[ "$(jq -r '.self.ipv4' <<<"$OUT_MGD_START")" == "10.144.144.99" ]] || fail "Managed IPv4 mismatch"
 
-    OUT_CONN_ADD="$("$HELPER" connector-add "tcp://127.0.0.1:29997" "127.0.0.1:29895" "easytier.service" "user")"
+    OUT_CONN_ADD="$("$HELPER" connector-add "tcp://127.0.0.1:29997" "127.0.0.1:29895" "easytier.service" "user" "managed")"
     [[ "$(jq -r '[.connectors[].url] | index("tcp://127.0.0.1:29997") != null' <<<"$OUT_CONN_ADD")" == "true" ]] || fail "Dynamic connector-add not reflected"
+    [[ "$("$HELPER" profile-list | jq -r --arg id "$LIVE_ID" '[.profiles[] | select(.id == $id) | .peers[]] | index("tcp://127.0.0.1:29997") != null')" == "true" ]] || fail "Managed connector-add not persisted"
 
-    OUT_CONN_RM="$("$HELPER" connector-remove "tcp://127.0.0.1:29997" "127.0.0.1:29895" "easytier.service" "user")"
+    OUT_CONN_RESTART="$("$HELPER" managed-restart "$LIVE_ID" "127.0.0.1:29895" "easytier.service" "user")"
+    [[ "$(jq -r '[.connectors[].url] | index("tcp://127.0.0.1:29997") != null' <<<"$OUT_CONN_RESTART")" == "true" ]] || fail "Persisted connector missing after managed restart"
+
+    OUT_CONN_RM="$("$HELPER" connector-remove "tcp://127.0.0.1:29997" "127.0.0.1:29895" "easytier.service" "user" "managed")"
     [[ "$(jq -r '[.connectors[].url] | index("tcp://127.0.0.1:29997") == null' <<<"$OUT_CONN_RM")" == "true" ]] || fail "Dynamic connector-remove not reflected"
+    [[ "$("$HELPER" profile-list | jq -r --arg id "$LIVE_ID" '[.profiles[] | select(.id == $id) | .peers[]] | index("tcp://127.0.0.1:29997") == null')" == "true" ]] || fail "Managed connector-remove not persisted"
 
     OUT_MGD_STOP="$("$HELPER" managed-stop "" "127.0.0.1:29895" "easytier.service" "user")"
     [[ "$(jq -r '.managedActive' <<<"$OUT_MGD_STOP")" == "false" ]] || fail "managedActive should be false after stop"

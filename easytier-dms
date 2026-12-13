@@ -1281,6 +1281,7 @@ case "$cmd" in
         rpc="${3:-$DEFAULT_RPC}"
         raw_unit="${4:-$DEFAULT_UNIT}"
         scope="${5:-$DEFAULT_SCOPE}"
+        connector_mode="${6:-systemd}"
 
         if ! validate_connector_url "$conn_url"; then
             json_error "Invalid connector URL: $conn_url"
@@ -1298,6 +1299,23 @@ case "$cmd" in
             json_error "Invalid systemd scope: $scope"
             exit 1
         fi
+        if [[ "$connector_mode" != "managed" && "$connector_mode" != "systemd" ]]; then
+            json_error "Invalid connector mode"
+            exit 1
+        fi
+
+        if [[ "$connector_mode" == "managed" ]]; then
+            store="$(read_profiles_store)"
+            prof_id="$(jq -r '.activeProfileId // ""' <<<"$store")"
+            if [[ -z "$prof_id" ]] || ! jq -e --arg id "$prof_id" \
+                'any(.profiles[]; .id == $id and (.configMode == "manual" or .configMode == "standalone"))' \
+                <<<"$store" >/dev/null; then
+                json_error "An active manual or standalone profile is required to persist connectors"
+                exit 1
+            fi
+            persisted_connector="$(jq -r --arg id "$prof_id" --arg url "$conn_url" \
+                '[.profiles[] | select(.id == $id) | (.peers // [])[]] | index($url) != null' <<<"$store")"
+        fi
 
         sub_action="add"
         if [[ "$cmd" == "connector-remove" ]]; then
@@ -1309,6 +1327,27 @@ case "$cmd" in
             clean_err="$(printf '%s' "$err_output" | tr '\r\n' '  ' | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//')"
             json_error "${clean_err:-Failed to $sub_action connector}"
             exit 1
+        fi
+
+        if [[ "$connector_mode" == "managed" ]]; then
+            if [[ "$sub_action" == "add" ]]; then
+                updated_store="$(jq -c --arg id "$prof_id" --arg url "$conn_url" \
+                    '.profiles |= map(if .id == $id then .peers = ((.peers // []) + [$url] | unique) else . end)' \
+                    <<<"$store")"
+            else
+                updated_store="$(jq -c --arg id "$prof_id" --arg url "$conn_url" \
+                    '.profiles |= map(if .id == $id then .peers |= map(select(. != $url)) else . end)' \
+                    <<<"$store")"
+            fi
+            write_profiles_store "$updated_store"
+            if [[ "$sub_action" == "remove" && "$persisted_connector" == "true" ]]; then
+                if ! err_output="$(start_managed_profile "$prof_id" "$rpc" 2>&1)"; then
+                    clean_err="$(printf '%s' "$err_output" | tr '\r\n' '  ' | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//')"
+                    json_error "${clean_err:-Failed to reload managed profile after removing connector}"
+                    exit 1
+                fi
+                wait_for_rpc "$rpc" "true" 14
+            fi
         fi
 
         build_status_json "$rpc" "$unit" "$scope"

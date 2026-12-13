@@ -225,13 +225,13 @@ Column {
                                         tags.push(profCard.modelData.networkName);
                                     if (!isNoTun)
                                         tags.push(profCard.modelData.dhcp !== false ? root.t("tagDhcp") : (profCard.modelData.ipv4 || "Static"));
-                                    const pCount = Array.isArray(profCard.modelData.peers) ? profCard.modelData.peers.length : 0;
+                                    const pCount = AssistantConfig.listItems(profCard.modelData.peers).length;
                                     if (mode === "manual" && pCount > 0)
                                         tags.push(root.t("peersCountTag", pCount));
-                                    const cCount = Array.isArray(profCard.modelData.proxyCidrs) ? profCard.modelData.proxyCidrs.length : 0;
+                                    const cCount = AssistantConfig.listItems(profCard.modelData.proxyCidrs).length;
                                     if (cCount > 0)
                                         tags.push(root.t("proxyCountTag", cCount));
-                                    const pfCount = Array.isArray(profCard.modelData.portForwards) ? profCard.modelData.portForwards.length : 0;
+                                    const pfCount = AssistantConfig.listItems(profCard.modelData.portForwards).length;
                                     if (pfCount > 0)
                                         tags.push(root.t("pfCountTag", pfCount));
                                     if (profCard.modelData.vpnPortalEnabled === true)

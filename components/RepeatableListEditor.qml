@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
+import "../AssistantConfig.js" as AssistantConfig
 
 // [Repeatable Token & URL List Field]
 Column {
@@ -20,7 +21,7 @@ Column {
     opacity: fieldEnabled ? 1.0 : 0.48
 
     function appendItems(rawList) {
-        const current = Array.isArray(root.values) ? root.values.slice() : [];
+        const current = AssistantConfig.listItems(root.values);
         let changed = false;
         for (let i = 0; i < rawList.length; i++) {
             const clean = String(rawList[i] || "").trim();
@@ -87,7 +88,7 @@ Column {
     }
 
     StyledButton {
-        visible: root.presetLabel.length > 0 && Array.isArray(root.presetValues) && root.presetValues.length > 0
+        visible: root.presetLabel.length > 0 && AssistantConfig.listItems(root.presetValues).length > 0
         height: Theme.buttonHeightXXS - Theme.spacingXS
         width: presetText.implicitWidth + Theme.spacingL
         radius: Theme.cornerRadiusFull
@@ -105,36 +106,41 @@ Column {
         }
     }
 
-    Flow {
-        visible: Array.isArray(root.values) && root.values.length > 0
+    Column {
         width: parent.width
         spacing: Theme.spacingXS
 
         Repeater {
-            model: Array.isArray(root.values) ? root.values : []
+            model: AssistantConfig.listItems(root.values)
 
             delegate: Rectangle {
-                height: Theme.buttonHeightXXS
-                width: Math.min(root.width, chipRow.implicitWidth + Theme.spacingM)
-                radius: Theme.cornerRadiusFull
+                id: entry
+                required property string modelData
+
+                width: parent ? parent.width : root.width
+                height: Theme.buttonHeightXS
+                radius: Theme.cornerRadiusM
                 color: Theme.secondaryContainer
 
                 Row {
-                    id: chipRow
-                    anchors.centerIn: parent
+                    id: entryRow
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.spacingM
+                    anchors.rightMargin: Theme.spacingXS
                     spacing: Theme.spacingXS
 
                     StyledText {
-                        text: String(modelData)
-                        width: Math.min(implicitWidth, root.width - Theme.buttonHeightS)
+                        text: entry.modelData
+                        width: Math.max(0, entryRow.width - removeBtn.width - entryRow.spacing)
                         elide: Text.ElideMiddle
                         color: Theme.onSecondaryContainer
-                        font.pixelSize: Theme.fontSizeSmall - 1
+                        font.pixelSize: Theme.fontSizeSmall
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     DActionButton {
-                        buttonSize: Theme.buttonHeightXXS - Theme.spacingXS
+                        id: removeBtn
+                        buttonSize: Theme.buttonHeightXXS
                         iconSize: Theme.iconSizeSmall
                         iconName: "close"
                         iconColor: Theme.onSecondaryContainer
@@ -142,7 +148,7 @@ Column {
                         enabled: root.fieldEnabled
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: {
-                            const next = (Array.isArray(root.values) ? root.values : []).filter(item => item !== modelData);
+                            const next = AssistantConfig.listItems(root.values).filter(item => item !== entry.modelData);
                             root.valuesUpdated(next);
                         }
                     }

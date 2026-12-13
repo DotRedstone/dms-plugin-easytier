@@ -102,9 +102,15 @@ function normalizeSocks5(raw) {
     return s;
 }
 
-function _cleanStringArray(arr) {
-    if (!Array.isArray(arr))
+// QML 信号和 Repeater 委托可能把 JavaScript 数组转换成 Qt 列表。
+function listItems(value) {
+    if (!value || typeof value !== "object" || typeof value.length !== "number")
         return [];
+    return Array.from(value);
+}
+
+function _cleanStringArray(arr) {
+    arr = listItems(arr);
     var out = [];
     for (var i = 0; i < arr.length; i++) {
         var v = String(arr[i] || "").trim();
@@ -169,8 +175,7 @@ function normalizeFlags(rawFlags, legacyNoTun) {
 }
 
 function normalizePortForwards(arr) {
-    if (!Array.isArray(arr))
-        return [];
+    arr = listItems(arr);
     var out = [];
     for (var i = 0; i < arr.length; i++) {
         var item = arr[i];
